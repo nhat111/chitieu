@@ -154,11 +154,12 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
     <input class="fld" id="note" placeholder="Ghi chú (không bắt buộc)" maxlength="60">
     <input class="fld" id="date" type="date">
     <select class="fld" id="rep"><option value="">🔁 Không lặp lại</option><option value="w">Lặp mỗi tuần (12 lần)</option><option value="m">Lặp mỗi tháng (12 lần)</option></select>
+    <select class="fld" id="escope" style="display:none"><option value="">✏️ Chỉ sửa khoản này</option><option value="after">Sửa khoản này và các khoản sau trong chuỗi</option><option value="all">Sửa cả chuỗi lặp</option></select>
     <label class="star" id="qkl"><input type="checkbox" id="qk"> ⭐ Lưu thành nhập nhanh</label>
     <button class="save" id="save">Lưu khoản chi</button>
   </div>
 </div>
-<div class="ov" id="ov2"><div class="sheet"><h2 id="q-t"></h2><input class="fld" id="q-i" autocomplete="off"><div style="display:flex;gap:8px"><button class="chip" id="q-no" style="flex:1">Hủy</button><button class="save" id="q-ok" style="flex:2;margin:0">OK</button></div></div></div>
+<div class="ov" id="ov2"><div class="sheet"><h2 id="q-t"></h2><input class="fld" id="q-i" autocomplete="off"><div style="display:flex;gap:8px"><button class="chip" id="q-no" style="flex:1">Hủy</button><button class="chip" id="q-one" style="flex:1;display:none"></button><button class="save" id="q-ok" style="flex:2;margin:0">OK</button></div></div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -234,14 +235,18 @@ function renderDay(){
   $('dtitle').textContent=DOW[dt.getDay()]+', '+dt.getDate()+'/'+(dt.getMonth()+1);
   $('dtotal').textContent=money(items.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amount,0));
   $('list').innerHTML=items.length?items.map(x=>{const c=ALL.find(c=>c.id===x.cat)||CATS[7];
-    return `<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${c.n}<span>${esc(x.note||'')}</span></div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`}).join(''):'<div class="empty-msg">Ngày này chưa chi gì 🎉<br>Bấm “Thêm khoản chi” để ghi lại nhé</div>';
+    return `<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${c.n}<span>${esc(x.note||'')}${x.gid?' 🔁':''}</span></div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`}).join(''):'<div class="empty-msg">Ngày này chưa chi gì 🎉<br>Bấm “Thêm khoản chi” để ghi lại nhé</div>';
 }
 let tt;function toast(t,u){const e=$('toast');e.textContent=t;e.style.pointerEvents=u?'auto':'none';if(u){const b=document.createElement('button');b.textContent='Hoàn tác';b.style.cssText='margin-left:10px;border:0;border-radius:10px;padding:3px 10px;font:800 13px Nunito,sans-serif;background:var(--accent);color:#fff;cursor:pointer';b.onclick=()=>{u();e.classList.remove('on')};e.appendChild(b)}e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),u?4500:1600)}
 let editId=null;
+function rmItems(a){data=data.filter(y=>!a.includes(y));save();render();toast('Đã xóa '+(a.length>1?a.length+' khoản':'khoản chi'),()=>{data.push(...a);save();render()})}
+function delItem(x){if(!x)return;const g=x.gid?data.filter(y=>y.gid===x.gid):[x];
+  if(g.length<2){rmItems([x]);return}
+  ask('Khoản này nằm trong chuỗi lặp ('+g.length+' khoản). Xóa thế nào?',null,()=>rmItems(g),'Xóa cả chuỗi',{t:'Chỉ khoản này',fn:()=>rmItems([x])})}
 function drawCats(){$('cats').innerHTML=(type==='in'?INC:CATS).map(c=>`<button class="chip${c.id===cat?' on':''}" data-c="${c.id}" style="--c:${c.c}"><span>${c.e}</span>${c.n}</button>`).join('')+(type==='in'?'':'<button class="chip" data-c="__new" style="--c:var(--line)"><span>＋</span>Mục mới</button>');[...$('seg').children].forEach(b=>b.classList.toggle('on',b.dataset.t===type))}
 function openSheet(x){editId=x?x.id:null;if(x){type=x.type||'out';cat=x.cat}else{type='out';cat='an'}drawCats();
   
-  $('date').value=x?x.date:sel;$('amt').value=x?x.amount.toLocaleString('vi-VN'):'';$('note').value=x?x.note||'':'';$('sh').textContent=x?'Sửa khoản':'Thêm khoản';$('rep').value='';$('rep').style.display=x?'none':'';$('qk').checked=false;$('qkl').style.display=x?'none':'';
+  $('date').value=x?x.date:sel;$('amt').value=x?x.amount.toLocaleString('vi-VN'):'';$('note').value=x?x.note||'':'';$('sh').textContent=x?'Sửa khoản':'Thêm khoản';$('rep').value='';$('rep').style.display=x?'none':'';$('escope').value='';$('escope').style.display=x&&x.gid?'':'none';$('qk').checked=false;$('qkl').style.display=x?'none':'';
   $('ov').classList.add('on');setTimeout(()=>$('amt').focus({preventScroll:true}),50);
 }
 const num=()=>Number($('amt').value.replace(/\D/g,''))||0;
@@ -250,7 +255,7 @@ const fmtAmt=n=>$('amt').value=n?n.toLocaleString('vi-VN'):'';
 $('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
 $('grid').onclick=e=>{const b=e.target.closest('.cell[data-d]');if(b){sel=b.dataset.d;render()}};
-$('list').onclick=e=>{const it=e.target.closest('.item');if(it&&!e.target.closest('.del')){openSheet(data.find(x=>String(x.id)===it.dataset.e));return}const b=e.target.closest('.del');if(b){const x=data.find(y=>String(y.id)===b.dataset.x);data=data.filter(y=>y!==x);save();render();toast('Đã xóa khoản chi',()=>{data.push(x);save();render()})}};
+$('list').onclick=e=>{const it=e.target.closest('.item');if(it&&!e.target.closest('.del')){openSheet(data.find(x=>String(x.id)===it.dataset.e));return}const b=e.target.closest('.del');if(b)delItem(data.find(y=>String(y.id)===b.dataset.x))};
 $('fab').onclick=()=>openSheet();
 $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').classList.remove('on')};
 $('cats').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.c==='__new'){newCat();return}cat=b.dataset.c;[...$('cats').children].forEach(c=>c.classList.toggle('on',c===b))};
@@ -260,9 +265,9 @@ $('save').onclick=()=>{
   const a=num();
   if(!a){toast('Nhập số tiền trước nha 💸');$('amt').focus();return}
   const d=$('date').value||sel;
-  const rec={id:editId||nid(),date:d,amount:a,cat,type,note:$('note').value.trim()};
+  const rec={id:editId||nid(),date:d,amount:a,cat,type,note:$('note').value.trim()};const old=editId?data.find(x=>x.id===editId):null;if(old&&old.gid)rec.gid=old.gid;
   if($('qk').checked&&!editId){quick.push({id:nid(),cat,amount:a,note:rec.note,type});saveQ();renderQuick()}
-  if(editId)data=data.map(x=>x.id===editId?rec:x);else{data.push(rec);const rp=$('rep').value;if(rp){const b=new Date(d+'T00:00:00');for(let i=1;i<12;i++){const n=new Date(b);if(rp==='w')n.setDate(b.getDate()+7*i);else{n.setMonth(b.getMonth()+i,1);n.setDate(Math.min(b.getDate(),new Date(n.getFullYear(),n.getMonth()+1,0).getDate()))}data.push({...rec,id:nid(),date:iso(n)})}}}
+  if(editId){const sc=$('escope').value,tg=old&&old.gid&&sc?data.filter(y=>y.gid===old.gid&&(sc==='all'||y.date>=old.date)):[];data=data.map(x=>x.id===editId?rec:tg.includes(x)?{...x,amount:a,cat,type,note:rec.note}:x)}else{const rp=$('rep').value;if(rp)rec.gid=rec.id;data.push(rec);if(rp){const b=new Date(d+'T00:00:00');for(let i=1;i<12;i++){const n=new Date(b);if(rp==='w')n.setDate(b.getDate()+7*i);else{n.setMonth(b.getMonth()+i,1);n.setDate(Math.min(b.getDate(),new Date(n.getFullYear(),n.getMonth()+1,0).getDate()))}data.push({...rec,id:nid(),date:iso(n)})}}}
   save();sel=d;
   const dd=new Date(d+'T00:00:00');view=new Date(dd.getFullYear(),dd.getMonth(),1);
   $('ov').classList.remove('on');render();toast('Đã lưu '+money(a)+' ✓');
@@ -356,7 +361,7 @@ function renderSearch(){let f=$('s-from').value,e=$('s-to').value;if(f&&e&&f>e){
   r.forEach(x=>{if(x.date!==last){last=x.date;const d=new Date(x.date+'T00:00:00'),dt=r.filter(y=>y.date===last&&y.type!=='in').reduce((s,y)=>s+y.amount,0);
       h+=`<div class="sday"><span>${DOW[d.getDay()]}, ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}</span><span>${money(dt)}</span></div>`}
     const c=ALL.find(c=>c.id===x.cat)||CATS[7];
-    h+=`<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${esc(c.n)}<span>${esc(x.note||'')}</span></div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`});
+    h+=`<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${esc(c.n)}<span>${esc(x.note||'')}${x.gid?' 🔁':''}</span></div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`});
   $('s-res').innerHTML=h||'<div class="empty-msg">Không tìm thấy khoản nào 🔍</div>'}
 $('sbtn').onclick=openSearch;
 $('s-csv').onclick=()=>{if(!sRes.length){toast('Không có gì để xuất');return}
@@ -369,10 +374,11 @@ $('ov3').onclick=e=>{if(e.target===$('ov3'))$('ov3').classList.remove('on')};
 ['s-from','s-to','s-type','s-cat'].forEach(i=>$(i).onchange=renderSearch);$('s-kw').oninput=renderSearch;
 $('s-q').onclick=e=>{const b=e.target.closest('button');if(b)setRange(b.dataset.r)};
 $('s-res').onclick=e=>{const b=e.target.closest('.del');
-  if(b){const x=data.find(y=>String(y.id)===b.dataset.x);data=data.filter(y=>y!==x);save();render();toast('Đã xóa khoản chi',()=>{data.push(x);save();render()});return}
+  if(b){delItem(data.find(y=>String(y.id)===b.dataset.x));return}
   const it=e.target.closest('.item');if(it)openSheet(data.find(x=>String(x.id)===it.dataset.e))};
 renderQuick();
-function ask(t,v,cb,ok){$('q-t').textContent=t;const i=$('q-i');i.style.display=v===null?'none':'';i.value=v||'';$('q-ok').textContent=ok||'OK';$('ov2').classList.add('on');if(v!==null)setTimeout(()=>i.focus(),50);
+function ask(t,v,cb,ok,ex){const o=$('q-one');o.style.display=ex?'':'none';if(ex){o.textContent=ex.t;o.onclick=()=>{$('ov2').classList.remove('on');ex.fn()}}
+  $('q-t').textContent=t;const i=$('q-i');i.style.display=v===null?'none':'';i.value=v||'';$('q-ok').textContent=ok||'OK';$('ov2').classList.add('on');if(v!==null)setTimeout(()=>i.focus(),50);
   const done=y=>{$('ov2').classList.remove('on');if(y)cb(i.value)};$('q-ok').onclick=()=>done(true);$('q-no').onclick=()=>done(false)}
 applyTh();
 render();
