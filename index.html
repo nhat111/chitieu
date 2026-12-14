@@ -122,7 +122,7 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
   </div>
   <div class="card">
     <div class="head"><h2>Chi vào đâu nhiều nhất?</h2></div>
-    <div style="font-size:12px;color:var(--muted);margin:-2px 0 4px">Chạm vào một mục để đặt trần chi mỗi tháng</div>
+    <div style="font-size:12px;color:var(--muted);margin:-2px 0 4px">Chạm vào một mục để xem đã chi gì, ngày nào và đặt trần chi</div>
     <div class="donut" id="donut"><div id="dc"></div></div>
     <div id="bars"></div>
   </div>
@@ -159,12 +159,13 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
 </div>
 <div class="ov" id="ov3">
   <div class="sheet" role="dialog" aria-label="Tìm kiếm chi tiêu">
-    <h2>🔍 Tìm chi tiêu</h2>
+    <h2 id="s-h">🔍 Tìm chi tiêu</h2>
     <div class="srow"><label>Từ ngày<input class="fld" id="s-from" type="date"></label><label>Đến ngày<input class="fld" id="s-to" type="date"></label></div>
     <div class="quick" id="s-q"><button data-r="today">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30">30 ngày</button><button data-r="month">Kỳ này</button><button data-r="all">Tất cả</button></div>
     <div class="srow"><select class="fld" id="s-type"><option value="">Thu &amp; chi</option><option value="out">Chỉ chi tiêu</option><option value="in">Chỉ thu nhập</option></select><select class="fld" id="s-cat"></select></div>
     <input class="fld" id="s-kw" placeholder="Từ khóa ghi chú (không bắt buộc)" autocomplete="off">
     <div class="sum" id="s-sum"></div>
+    <button class="chip" id="s-cap" style="width:100%;margin-bottom:8px;justify-content:center;display:none"></button>
     <div class="sres" id="s-res"></div>
     <button class="chip" id="s-csv" style="width:100%;margin-top:6px">⬇️ Xuất kết quả ra CSV</button>
     <button class="save" id="s-close" style="background:var(--accent)">Đóng</button>
@@ -366,7 +367,7 @@ function renderBars(bc,total){const ls=CATS.filter(c=>bc[c.id]||caps[c.id]).sort
   $('bars').innerHTML=(ls.length?ls.map(c=>{const v=bc[c.id]||0,cp=caps[c.id]||0,over=cp&&v>cp,w=cp?Math.min(100,v/cp*100):v/total*100;
     return `<div class="bar" data-c="${c.id}"><div class="r"><span>${c.e} ${c.n}</span><span${over?' style="color:#ff4d4d"':''}>${money(v)}${cp?' / '+money(cp):' · '+Math.round(v/total*100)+'%'}</span></div><div class="tr"><i style="width:${w}%;background:${over?'#ff4d4d':COL[c.id]}"></i></div></div>`}).join(''):'<div class="empty-msg">Chưa có khoản nào trong tháng này</div>')+(rest.length?`<div class="capadd"><span>🎯 Đặt trần cho:</span>${rest.map(c=>`<button class="chip" data-c="${c.id}">${c.e} ${c.n}</button>`).join('')}</div>`:'')}
 function setCap(id){const c=CATS.find(x=>x.id===id);if(!c)return;ask('Trần chi '+c.n+' mỗi tháng (đ). Để trống để bỏ trần',caps[id]||'',v=>{const n=Number(String(v).replace(/\D/g,''))||0;if(n)caps[id]=n;else delete caps[id];try{localStorage.setItem('heo-dat-caps',JSON.stringify(caps))}catch(e){}render()},'Lưu')}
-$('bars').onclick=e=>{const b=e.target.closest('[data-c]');if(b)setCap(b.dataset.c)};
+$('bars').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;if(b.classList.contains('bar'))openSearch(b.dataset.c);else setCap(b.dataset.c)};
 $('tips').onclick=e=>{const b=e.target.closest('[data-c]');if(b)setCap(b.dataset.c)};
 function saveQ(){try{localStorage.setItem('heo-dat-quick',JSON.stringify(quick))}catch(e){}}
 function saveCats(){try{localStorage.setItem('heo-dat-cats',JSON.stringify(custom))}catch(e){}}
@@ -390,15 +391,16 @@ function setRange(r){const t=new Date(today.getFullYear(),today.getMonth(),today
   else if(r==='7'||r==='30'){e=iso(t);f=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-(r-1)))}
   else if(r==='month'){[f,e]=pRange(pOf(t))}
   $('s-from').value=f;$('s-to').value=e;renderSearch()}
-function openSearch(){[$('s-from').value,$('s-to').value]=curRg();
+function openSearch(ct){if(typeof ct!=='string')ct='';[$('s-from').value,$('s-to').value]=curRg();
   $('s-cat').innerHTML='<option value="">Mọi mục</option>'+ALL.map(c=>`<option value="${c.id}">${c.e} ${esc(c.n)}</option>`).join('');
-  $('s-type').value='';$('s-kw').value='';$('ov3').classList.add('on');renderSearch()}
+  $('s-type').value=ct?'out':'';$('s-cat').value=ct;$('s-kw').value='';const c=ct&&ALL.find(x=>x.id===ct);$('s-h').textContent=c?c.e+' '+c.n+' – chi tiết':'🔍 Tìm chi tiêu';$('ov3').classList.add('on');renderSearch()}
 let sRes=[];
 function renderSearch(){let f=$('s-from').value,e=$('s-to').value;if(f&&e&&f>e){const t=f;f=e;e=t}
   const ty=$('s-type').value,ct=$('s-cat').value,kw=vn($('s-kw').value.trim());
   const r=data.filter(x=>(!f||x.date>=f)&&(!e||x.date<=e)&&(!ty||(x.type==='in')===(ty==='in'))&&(!ct||x.cat===ct)&&(!kw||vn((x.note||'')+' '+((ALL.find(c=>c.id===x.cat)||{}).n||'')).includes(kw)))
     .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id);
   sRes=r;
+  const cb=$('s-cap'),cc=CATS.find(x=>x.id===ct);cb.style.display=cc?'':'none';if(cc){cb.textContent=caps[ct]?'🎯 Trần chi '+cc.n+': '+money(caps[ct])+' · Sửa':'🎯 Đặt trần chi cho '+cc.n;cb.onclick=()=>setCap(ct)}
   const o=r.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amount,0),i=r.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0);
   $('s-sum').innerHTML=`<div>${r.length} khoản<b>${money(o)}</b></div><div>Thu nhập<b>+${money(i)}</b></div>`;
   let h='',last='';
