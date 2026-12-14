@@ -62,7 +62,14 @@ h1,h2,.big{font-family:'Baloo 2','Nunito',sans-serif;margin:0}
 .sheet{background:var(--card);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));max-height:92vh;overflow-x:hidden;overflow-y:auto;animation:up .22s ease-out}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
-.sheet h2{font-size:21px;margin-bottom:10px}
+.sheet h2{font-size:21px;margin-bottom:10px;padding-right:48px}
+.xw{position:sticky;top:0;height:0;z-index:5;display:flex;justify-content:flex-end}
+.xcl{margin:-4px -2px 0 0;width:42px;height:42px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font:800 18px/1 'Nunito',sans-serif;cursor:pointer;box-shadow:0 3px 0 var(--line);display:grid;place-items:center}
+.xcl:active{transform:translateY(2px);box-shadow:none}
+.cm .ch .t1{padding-right:46px;flex-wrap:wrap}.cm .ch .nm{flex:1 1 auto;min-width:45%}
+.top h1{min-width:0;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){.top h1{font-size:18px}.nav{gap:4px}.nav button{width:32px;height:34px}.nav .m{font-size:13px;padding:0 6px}}
+@media (max-width:340px){.top h1{font-size:15px}.nav .m{font-size:12px;padding:0 4px}}
 .amt{width:100%;border:3px solid var(--line);background:var(--bg);color:var(--ink);border-radius:18px;padding:10px 14px;font:800 30px 'Baloo 2',sans-serif;outline:none}
 .amt:focus,.fld:focus{border-color:var(--accent)}
 .quick{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
@@ -314,6 +321,7 @@ function openSheet(x){editId=x?x.id:null;if(x){type=x.type||'out';cat=x.cat}else
 }
 function openInc(){openSheet();type='in';cat='luong';drawCats();$('sh').textContent='Thêm thu nhập'}
 $('inct').onclick=openInc;$('inct').onkeydown=e=>{if(e.key==='Enter')openInc()};
+document.querySelectorAll('.ov>.sheet').forEach(sh=>{const w=document.createElement('div');w.className='xw';w.innerHTML='<button class="xcl" aria-label="Đóng">✕</button>';w.firstChild.onclick=()=>sh.parentElement.classList.remove('on');sh.prepend(w)});
 const num=()=>Number($('amt').value.replace(/\D/g,''))||0;
 const fmtAmt=n=>$('amt').value=n?n.toLocaleString('vi-VN'):'';
 
