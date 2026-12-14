@@ -93,6 +93,7 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
 .sres{max-height:42vh;overflow-y:auto}.sday{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:10px 0 2px}
 .sres .item:first-of-type{border-top:2px dashed var(--line)}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.help h3{font-size:16px;margin:14px 0 4px}.help p,.help li{font-size:14px;line-height:1.5}.help ol,.help ul{padding-left:20px;margin:4px 0}.help .warn{background:var(--bg);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:13px}
 </style>
 </head>
 <body>
@@ -101,6 +102,7 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
     <h1>💸 Tiền Đi Đâu</h1>
     <div class="nav"><button id="prev" aria-label="Tháng trước">‹</button><span class="m" id="mlabel"></span><button id="next" aria-label="Tháng sau">›</button></div>
   </div>
+  <div class="bk" id="upd"><span>✨ Đã có phiên bản mới của app.</span><button id="updgo">Cập nhật</button></div>
   <div class="bk" id="bk"></div>
   <div class="hero">
     <small>Tháng này bạn đã tiêu</small>
@@ -126,11 +128,35 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
   </div>
   <div class="card"><div class="head"><h2>💡 Gợi ý để bớt chi</h2></div><div id="tips"></div></div>
   <div class="card"><div class="head"><h2>6 tháng gần đây</h2></div><div class="trend" id="trend"></div></div>
-  <div class="tools"><button class="chip" id="theme">🎨 Đổi màu</button><button class="chip" id="exp">📋 Sao lưu</button><button class="chip" id="imp">📥 Khôi phục</button></div>
+  <div class="tools"><button class="chip" id="theme">🎨 Đổi màu</button><button class="chip" id="exp">📋 Sao lưu</button><button class="chip" id="imp">📥 Khôi phục</button><button class="chip" id="help">❓ Hướng dẫn</button></div>
   <div id="bkinfo" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
 </div>
 <button class="fab" id="fab" aria-label="Thêm khoản chi">+</button>
 
+<div class="ov" id="ov4">
+  <div class="sheet help" role="dialog" aria-label="Hướng dẫn sao lưu và cập nhật">
+    <h2>❓ Sao lưu &amp; cập nhật</h2>
+    <div class="warn">⚠️ Dữ liệu chỉ nằm <b>trên máy này</b>, trong trình duyệt. Xóa app khỏi màn hình chính (nhất là trên iPhone) hoặc xóa dữ liệu trình duyệt là <b>mất hết</b>, trừ khi bạn đã sao lưu.</div>
+    <h3>🔄 Cập nhật app – không cần xóa cài lại</h3>
+    <ul><li>Mỗi lần mở app (có mạng), app tự kiểm tra bản mới. Nếu có, phía trên hiện thanh <b>“✨ Đã có phiên bản mới”</b> → bấm <b>Cập nhật</b>.</li>
+    <li>Không thấy thanh đó? Tắt hẳn app (vuốt app lên trong trình đa nhiệm) rồi mở lại.</li>
+    <li>Dữ liệu được giữ nguyên khi cập nhật.</li></ul>
+    <h3>📋 Sao lưu</h3>
+    <ol><li>Bấm <b>📋 Sao lưu</b> ở cuối trang.</li>
+    <li><b>iPhone:</b> trong bảng chia sẻ chọn <b>“Lưu vào Tệp”</b> (nên lưu vào iCloud Drive), hoặc gửi file qua Zalo / Mail cho chính mình.</li>
+    <li><b>Android:</b> chọn Google Drive / Zalo, hoặc file được tải vào thư mục <b>Download</b>.</li>
+    <li>File có tên dạng <code>tien-di-dau-NĂM-THÁNG-NGÀY.json</code>.</li></ol>
+    <p>App sẽ nhắc nếu đã 14 ngày chưa sao lưu.</p>
+    <h3>📥 Khôi phục</h3>
+    <ol><li>Bấm <b>📥 Khôi phục</b> → chọn file <code>.json</code> đã lưu.</li>
+    <li>Toàn bộ dữ liệu hiện tại sẽ được <b>thay bằng</b> dữ liệu trong file (khoản thu/chi, ngân sách, trần chi, mục tự tạo, nhập nhanh).</li></ol>
+    <h3>📱 Đổi máy / buộc phải cài lại</h3>
+    <ol><li>Sao lưu trên máy cũ và để file ở nơi máy mới mở được (iCloud, Drive, Zalo…).</li>
+    <li>Xóa / cài lại app (Thêm vào màn hình chính).</li>
+    <li>Mở app → <b>📥 Khôi phục</b> → chọn file vừa lưu.</li></ol>
+    <button class="save" id="h-close" style="background:var(--accent)">Đã hiểu</button>
+  </div>
+</div>
 <div class="ov" id="ov3">
   <div class="sheet" role="dialog" aria-label="Tìm kiếm chi tiêu">
     <h2>🔍 Tìm chi tiêu</h2>
@@ -280,7 +306,8 @@ $('exp').onclick=async()=>{const j=bkJson(),n='tien-di-dau-'+iso(new Date())+'.j
   catch(e){ask('Chép đoạn này để sao lưu',j,markBk,'Xong')}};
 const pick=document.createElement('input');pick.type='file';pick.accept='.json,application/json';pick.style.display='none';document.body.appendChild(pick);
 pick.onchange=()=>{const f=pick.files[0];if(!f)return;f.text().then(t=>{try{applyBackup(JSON.parse(t));toast('Đã khôi phục ✓')}catch(e){toast('File không hợp lệ')}pick.value=''})};
-$('imp').onclick=()=>pick.click();
+$('imp').onclick=()=>data.length?ask('Khôi phục sẽ thay toàn bộ dữ liệu hiện tại ('+data.length+' khoản) bằng dữ liệu trong file. Tiếp tục?',null,()=>pick.click(),'Chọn file'):pick.click();
+$('help').onclick=()=>$('ov4').classList.add('on');$('h-close').onclick=()=>$('ov4').classList.remove('on');$('ov4').onclick=e=>{if(e.target.id==='ov4')$('ov4').classList.remove('on')};
 function applyBackup(o){if(!o||!Array.isArray(o.data))throw 0;
   custom.forEach(c=>{const i=CATS.indexOf(c);if(i>-1)CATS.splice(i,1);const k=ALL.indexOf(c);if(k>-1)ALL.splice(k,1)});
   custom=Array.isArray(o.custom)?o.custom:[];custom.forEach(c=>{CATS.push(c);ALL.push(c);COL[c.id]=c.col});
@@ -376,7 +403,14 @@ function ask(t,v,cb,ok){$('q-t').textContent=t;const i=$('q-i');i.style.display=
   const done=y=>{$('ov2').classList.remove('on');if(y)cb(i.value)};$('q-ok').onclick=()=>done(true);$('q-no').onclick=()=>done(false)}
 applyTh();
 render();
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+// Tự phát hiện bản mới: so sánh index.html trên mạng với bản đang chạy
+let curH=null;const hs=s=>{let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+function chkUpd(){if(location.protocol.indexOf('http')!==0||!navigator.onLine)return;
+  if(navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  fetch('index.html',{cache:'no-store'}).then(r=>r.ok?r.text():null).then(t=>{if(t==null)return;const h=hs(t);if(curH===null)curH=h;else if(h!==curH)$('upd').style.display='flex'}).catch(()=>{})}
+$('updgo').onclick=()=>location.reload();
+chkUpd();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chkUpd()});
 if(new URLSearchParams(location.search).get('add')){history.replaceState(null,'',location.pathname);openSheet()}
 </script>
 </body>
