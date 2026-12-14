@@ -92,6 +92,22 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
 .sum{display:flex;gap:8px;margin:2px 0 6px;font-size:13px}.sum div{flex:1;background:var(--bg);border-radius:14px;padding:6px 10px}.sum b{display:block;font-size:15px}
 .sres{max-height:42vh;overflow-y:auto}.sday{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);padding:10px 0 2px}
 .sres .item:first-of-type{border-top:2px dashed var(--line)}
+.sclose{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));background:var(--card);padding:10px 0 4px;margin-top:6px}
+#s-hero{display:none}.cm #s-h,.cm #s-cap,.cm .sum{display:none}.cm #s-hero{display:block}.cm #s-filt{display:none}.cm.showf #s-filt{display:block;margin-bottom:6px}
+.cm .sres{max-height:none;overflow:visible}
+.ch{border-radius:24px;padding:14px 16px;color:#2b2540;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 55%,#fff),color-mix(in srgb,var(--cc) 20%,#fff));box-shadow:0 4px 0 color-mix(in srgb,var(--cc) 35%,transparent);margin-bottom:10px}
+.ch .t1{display:flex;align-items:center;gap:10px}.ch .em{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.7);display:grid;place-items:center;font-size:26px;flex:none}
+.ch .nm{flex:1;min-width:0;font:800 20px/1.15 'Baloo 2',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch .rg{border:0;background:rgba(255,255,255,.7);color:#2b2540;border-radius:12px;padding:5px 10px;font:800 13px 'Nunito',sans-serif;cursor:pointer;white-space:nowrap}
+.ch .tot{font:800 34px/1.1 'Baloo 2',sans-serif;margin:10px 0 2px}
+.ch .st{display:flex;gap:6px;font-size:12px}.ch .st div{flex:1;background:rgba(255,255,255,.55);border-radius:12px;padding:5px 8px;min-width:0}.ch .st b{display:block;font-size:14px;white-space:nowrap}
+.ch .cap{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}.ch .cap .tr{flex:1;height:8px;border-radius:6px;background:rgba(255,255,255,.6);overflow:hidden}.ch .cap .tr i{display:block;height:100%;background:#2b2540;border-radius:6px}.ch .cap .tr i.over{background:#ff4d4d}
+.ch .cap button{border:0;background:rgba(255,255,255,.75);color:#2b2540;border-radius:10px;padding:4px 9px;font:800 12px 'Nunito',sans-serif;cursor:pointer;white-space:nowrap}
+.spk{display:flex;align-items:flex-end;gap:2px;height:46px;margin:10px 0 0}.spk i{flex:1;min-width:2px;border-radius:3px 3px 1px 1px;background:color-mix(in srgb,var(--cc) 55%,#2b2540)}.spk i.z{background:rgba(255,255,255,.5);height:3px!important}
+.cm .sday{align-items:center;padding:14px 2px 6px;font-size:13px;color:var(--ink)}.cm .sday span:last-child{background:color-mix(in srgb,var(--cc) 22%,var(--bg));border-radius:10px;padding:2px 9px;font-weight:800}
+.cm .sg{background:var(--bg);border-radius:18px;padding:2px 12px}.cm .sg .item{border-top:2px dashed var(--line);padding:10px 0}.cm .sg .item:first-child{border-top:0}
+.cm .sg .ic{display:none}.cm .sg .n{font-size:15px}.cm .sg .n i{font-style:normal;color:var(--muted);font-weight:700}
+.cm .sres .item:first-of-type{border-top:0}
 :focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 .help h3{font-size:16px;margin:14px 0 4px}.help p,.help li{font-size:14px;line-height:1.5}.help ol,.help ul{padding-left:20px;margin:4px 0}.help .warn{background:var(--bg);border-radius:14px;padding:8px 12px;margin:8px 0;font-size:13px}
 </style>
@@ -160,15 +176,18 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
 <div class="ov" id="ov3">
   <div class="sheet" role="dialog" aria-label="Tìm kiếm chi tiêu">
     <h2 id="s-h">🔍 Tìm chi tiêu</h2>
+    <div id="s-hero"></div>
+    <div id="s-filt">
     <div class="srow"><label>Từ ngày<input class="fld" id="s-from" type="date"></label><label>Đến ngày<input class="fld" id="s-to" type="date"></label></div>
     <div class="quick" id="s-q"><button data-r="today">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30">30 ngày</button><button data-r="month">Kỳ này</button><button data-r="all">Tất cả</button></div>
     <div class="srow"><select class="fld" id="s-type"><option value="">Thu &amp; chi</option><option value="out">Chỉ chi tiêu</option><option value="in">Chỉ thu nhập</option></select><select class="fld" id="s-cat"></select></div>
     <input class="fld" id="s-kw" placeholder="Từ khóa ghi chú (không bắt buộc)" autocomplete="off">
+    </div>
     <div class="sum" id="s-sum"></div>
     <button class="chip" id="s-cap" style="width:100%;margin-bottom:8px;justify-content:center;display:none"></button>
     <div class="sres" id="s-res"></div>
     <button class="chip" id="s-csv" style="width:100%;margin-top:6px">⬇️ Xuất kết quả ra CSV</button>
-    <button class="save" id="s-close" style="background:var(--accent)">Đóng</button>
+    <div class="sclose"><button class="save" id="s-close" style="background:var(--accent);margin:0">Đóng</button></div>
   </div>
 </div>
 <div class="ov" id="ov">
@@ -393,21 +412,34 @@ function setRange(r){const t=new Date(today.getFullYear(),today.getMonth(),today
   $('s-from').value=f;$('s-to').value=e;renderSearch()}
 function openSearch(ct){if(typeof ct!=='string')ct='';[$('s-from').value,$('s-to').value]=curRg();
   $('s-cat').innerHTML='<option value="">Mọi mục</option>'+ALL.map(c=>`<option value="${c.id}">${c.e} ${esc(c.n)}</option>`).join('');
-  $('s-type').value=ct?'out':'';$('s-cat').value=ct;$('s-kw').value='';const c=ct&&ALL.find(x=>x.id===ct);$('s-h').textContent=c?c.e+' '+c.n+' – chi tiết':'🔍 Tìm chi tiêu';$('ov3').classList.add('on');renderSearch()}
-let sRes=[];
+  $('s-type').value=ct?'out':'';$('s-cat').value=ct;$('s-kw').value='';sMode=!!ct;$('ov3').firstElementChild.classList.remove('showf');$('s-h').textContent='🔍 Tìm chi tiêu';$('ov3').classList.add('on');renderSearch()}
+let sRes=[],sMode=false;
 function renderSearch(){let f=$('s-from').value,e=$('s-to').value;if(f&&e&&f>e){const t=f;f=e;e=t}
   const ty=$('s-type').value,ct=$('s-cat').value,kw=vn($('s-kw').value.trim());
   const r=data.filter(x=>(!f||x.date>=f)&&(!e||x.date<=e)&&(!ty||(x.type==='in')===(ty==='in'))&&(!ct||x.cat===ct)&&(!kw||vn((x.note||'')+' '+((ALL.find(c=>c.id===x.cat)||{}).n||'')).includes(kw)))
     .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:b.id-a.id);
   sRes=r;
+  const sh=$('ov3').firstElementChild,ca=sMode&&ct&&ALL.find(x=>x.id===ct),cm=!!ca&&ty!=='in';sh.classList.toggle('cm',cm);
+  if(cm){const cc=COL[ct]||ca.c,out=r.filter(x=>x.type!=='in'),o=out.reduce((s,x)=>s+x.amount,0),cp=caps[ct]||0;sh.style.setProperty('--cc',cc);
+    const all=data.filter(x=>x.type!=='in'&&(!f||x.date>=f)&&(!e||x.date<=e)).reduce((s,x)=>s+x.amount,0);
+    const df=f&&dOf(f),de=e&&dOf(e),nd=f&&e?Math.round((de-df)/864e5)+1:0,dmy=d=>d.getDate()+'/'+(d.getMonth()+1);
+    let spk='';if(nd>1&&nd<=92){const by={};out.forEach(x=>by[x.date]=(by[x.date]||0)+x.amount);const mx=Math.max(1,...Object.values(by));
+      for(let i=0;i<nd;i++){const k=iso(new Date(df.getFullYear(),df.getMonth(),df.getDate()+i)),v=by[k]||0;spk+=v?`<i style="height:${Math.max(8,v/mx*100)}%" title="${k}"></i>`:'<i class="z"></i>'}spk=`<div class="spk">${spk}</div>`}
+    const isC=CATS.some(x=>x.id===ct),pc=cp?o/cp:0;
+    $('s-hero').innerHTML=`<div class="ch"><div class="t1"><div class="em">${ca.e}</div><div class="nm">${esc(ca.n)}</div><button class="rg" id="s-rg">📅 ${f&&e?(f===e?dmy(df):dmy(df)+' – '+dmy(de)):'Tất cả'} ▾</button></div>
+      <div class="tot">${money(o)}</div>
+      <div class="st"><div>Số lần<b>${out.length}</b></div><div>TB mỗi lần<b>${out.length?short(Math.round(o/out.length)):'–'}</b></div><div>Trên tổng chi<b>${all?Math.round(o/all*100)+'%':'–'}</b></div></div>
+      ${spk}${isC?`<div class="cap">${cp?`<span>🎯 ${short(o)}/${short(cp)}</span><div class="tr"><i class="${pc>1?'over':''}" style="width:${Math.min(100,pc*100)}%"></i></div>`:'<span style="flex:1">🎯 Chưa đặt trần chi</span>'}<button id="s-cap2">${cp?'Sửa':'Đặt trần'}</button></div>`:''}</div>`;
+    $('s-rg').onclick=()=>sh.classList.toggle('showf');if(isC)$('s-cap2').onclick=()=>setCap(ct)}
   const cb=$('s-cap'),cc=CATS.find(x=>x.id===ct);cb.style.display=cc?'':'none';if(cc){cb.textContent=caps[ct]?'🎯 Trần chi '+cc.n+': '+money(caps[ct])+' · Sửa':'🎯 Đặt trần chi cho '+cc.n;cb.onclick=()=>setCap(ct)}
   const o=r.filter(x=>x.type!=='in').reduce((s,x)=>s+x.amount,0),i=r.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0);
   $('s-sum').innerHTML=`<div>${r.length} khoản<b>${money(o)}</b></div><div>Thu nhập<b>+${money(i)}</b></div>`;
-  let h='',last='';
-  r.forEach(x=>{if(x.date!==last){last=x.date;const d=new Date(x.date+'T00:00:00'),dt=r.filter(y=>y.date===last&&y.type!=='in').reduce((s,y)=>s+y.amount,0);
-      h+=`<div class="sday"><span>${DOW[d.getDay()]}, ${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()}</span><span>${money(dt)}</span></div>`}
+  let h='',last='';const cmL=sh.classList.contains('cm');
+  r.forEach(x=>{if(x.date!==last){if(last&&cmL)h+='</div>';last=x.date;const d=new Date(x.date+'T00:00:00'),dt=r.filter(y=>y.date===last&&y.type!=='in').reduce((s,y)=>s+y.amount,0);
+      h+=`<div class="sday"><span>${DOW[d.getDay()]}, ${d.getDate()}/${d.getMonth()+1}${cmL&&d.getFullYear()===today.getFullYear()?'':'/'+d.getFullYear()}</span><span>${money(dt)}</span></div>`+(cmL?'<div class="sg">':'')}
     const c=ALL.find(c=>c.id===x.cat)||CATS[7];
-    h+=`<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${esc(c.n)}<span>${esc(x.note||'')}</span></div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`});
+    h+=`<div class="item" data-e="${x.id}"><div class="ic" style="background:${c.c}">${c.e}</div><div class="n">${cmL?(x.note?esc(x.note):'<i>Không ghi chú</i>'):esc(c.n)+'<span>'+esc(x.note||'')+'</span>'}</div><div class="a${x.type==='in'?' in':''}">${x.type==='in'?'+':''}${money(x.amount)}</div><button class="del" data-x="${x.id}" aria-label="Xóa">✕</button></div>`});
+  if(last&&cmL)h+='</div>';
   $('s-res').innerHTML=h||'<div class="empty-msg">Không tìm thấy khoản nào 🔍</div>'}
 $('sbtn').onclick=openSearch;
 $('s-csv').onclick=()=>{if(!sRes.length){toast('Không có gì để xuất');return}
