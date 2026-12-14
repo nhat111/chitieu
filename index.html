@@ -196,7 +196,7 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
   <div class="sheet" role="dialog" aria-label="Thêm khoản chi">
     <h2 id="sh">Thêm khoản</h2><div class="seg" id="seg"><button data-t="out" class="on">💸 Chi tiêu</button><button data-t="in">💰 Thu nhập</button></div>
     <input class="amt" id="amt" inputmode="numeric" placeholder="Số tiền (đ)" autocomplete="off">
-    <div class="quick"><button data-a="10000">+10k</button><button data-a="20000">+20k</button><button data-a="50000">+50k</button><button data-a="100000">+100k</button></div>
+    <div class="quick" id="amtq"><button data-a="10000">+10k</button><button data-a="20000">+20k</button><button data-a="50000">+50k</button><button data-a="100000">+100k</button></div>
     <div class="cats" id="cats"></div>
     <div style="font-size:12px;color:var(--muted);margin:-4px 0 8px">Mục tự tạo: giữ lâu để đổi tên hoặc xóa</div>
     <input class="fld" id="note" placeholder="Ghi chú (không bắt buộc)" maxlength="60">
@@ -325,7 +325,7 @@ $('fab').onclick=()=>openSheet();
 $('ov').onclick=e=>{if(e.target===$('ov'))$('ov').classList.remove('on')};
 $('cats').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.c==='__new'){newCat();return}cat=b.dataset.c;[...$('cats').children].forEach(c=>c.classList.toggle('on',c===b))};
 $('amt').oninput=()=>{const el=$('amt'),pos=el.selectionStart,k=el.value.slice(0,pos).replace(/\D/g,'').length;fmtAmt(num());let c=0,i=0;for(;i<el.value.length&&c<k;i++)if(/\d/.test(el.value[i]))c++;el.setSelectionRange(i,i)};
-document.querySelector('.quick').onclick=e=>{const b=e.target.closest('button');if(b)fmtAmt(num()+Number(b.dataset.a))};
+$('amtq').onclick=e=>{const b=e.target.closest('button[data-a]');if(b)fmtAmt(num()+Number(b.dataset.a))};
 $('save').onclick=()=>{
   const a=num();
   if(!a){toast('Nhập số tiền trước nha 💸');$('amt').focus();return}
