@@ -100,12 +100,12 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
 <div class="app">
   <div class="top">
     <h1>💸 Tiền Đi Đâu</h1>
-    <div class="nav"><button id="prev" aria-label="Tháng trước">‹</button><span class="m" id="mlabel"></span><button id="next" aria-label="Tháng sau">›</button></div>
+    <div class="nav"><button id="prev" aria-label="Tháng trước">‹</button><button class="m" id="mlabel" aria-label="Đổi ngày bắt đầu kỳ" style="width:auto"></button><button id="next" aria-label="Tháng sau">›</button></div>
   </div>
   <div class="bk" id="upd"><span>✨ Đã có phiên bản mới của app.</span><button id="updgo">Cập nhật</button></div>
   <div class="bk" id="bk"></div>
   <div class="hero">
-    <small>Tháng này bạn đã tiêu</small>
+    <small>Kỳ này bạn đã tiêu</small>
     <div class="big" id="mtotal">0đ</div>
     <div class="stats"><div>Thu nhập<b id="inc">+0đ</b></div><div>Còn lại<b id="bal">0đ</b></div><div>TB/ngày<b id="avg">0đ</b></div></div>
     <div class="bud" id="bud"></div>
@@ -161,7 +161,7 @@ input[type=date].fld::-webkit-date-and-time-value{text-align:left}
   <div class="sheet" role="dialog" aria-label="Tìm kiếm chi tiêu">
     <h2>🔍 Tìm chi tiêu</h2>
     <div class="srow"><label>Từ ngày<input class="fld" id="s-from" type="date"></label><label>Đến ngày<input class="fld" id="s-to" type="date"></label></div>
-    <div class="quick" id="s-q"><button data-r="today">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30">30 ngày</button><button data-r="month">Tháng này</button><button data-r="all">Tất cả</button></div>
+    <div class="quick" id="s-q"><button data-r="today">Hôm nay</button><button data-r="7">7 ngày</button><button data-r="30">30 ngày</button><button data-r="month">Kỳ này</button><button data-r="all">Tất cả</button></div>
     <div class="srow"><select class="fld" id="s-type"><option value="">Thu &amp; chi</option><option value="out">Chỉ chi tiêu</option><option value="in">Chỉ thu nhập</option></select><select class="fld" id="s-cat"></select></div>
     <input class="fld" id="s-kw" placeholder="Từ khóa ghi chú (không bắt buộc)" autocomplete="off">
     <div class="sum" id="s-sum"></div>
@@ -214,24 +214,32 @@ const money=n=>Math.round(n).toLocaleString('vi-VN')+'đ';
 const short=n=>n>=1e6?(n/1e6).toFixed(1).replace('.0','')+'tr':n>=1000?Math.round(n/1000)+'k':String(n);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const today=new Date();
-let view=new Date(today.getFullYear(),today.getMonth(),1);
+let sd=19;try{const v=Number(localStorage.getItem('heo-dat-sd'));if(v>=1&&v<=28)sd=v}catch(e){}
+// Kỳ được đặt tên theo tháng kết thúc: kỳ "tháng m" = ngày sd tháng m-1 → ngày sd-1 tháng m (sd=1: trọn tháng m)
+const pStart=v=>new Date(v.getFullYear(),v.getMonth()-(sd>1?1:0),sd);
+const pEnd=v=>{const s=pStart(v);return new Date(s.getFullYear(),s.getMonth()+1,sd-1)};
+const pOf=d=>new Date(d.getFullYear(),d.getMonth()+(sd>1&&d.getDate()>=sd?1:0),1);
+const pRange=v=>[iso(pStart(v)),iso(pEnd(v))];
+const inP=(x,r)=>x.date>=r[0]&&x.date<=r[1];
+const dm=d=>d.getDate()+'/'+(d.getMonth()+1);
+let view=pOf(today);
 let sel=iso(today), cat='an';
 const DOW=['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'];
 
 function render(){
   const y=view.getFullYear(),m=view.getMonth();
-  $('mlabel').textContent='Tháng '+(m+1)+'/'+y;
-  const days=new Date(y,m+1,0).getDate();
-  const pre=y+'-'+pad(m+1)+'-';
-  const all=data.filter(x=>x.date.startsWith(pre));const mon=all.filter(x=>x.type!=='in');const incT=all.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0);
+  const ps=pStart(view),pe=pEnd(view),rg=pRange(view);
+  $('mlabel').textContent=sd===1?'Tháng '+(m+1)+'/'+y:dm(ps)+' – '+dm(pe);
+  const days=Math.round((pe-ps)/864e5)+1;
+  const all=data.filter(x=>inP(x,rg));const mon=all.filter(x=>x.type!=='in');const incT=all.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0);
   const byDay={};mon.forEach(x=>byDay[x.date]=(byDay[x.date]||0)+x.amount);
   const total=mon.reduce((s,x)=>s+x.amount,0);
   const max=Math.max(0,...Object.values(byDay));
   const incD={},dc={};all.forEach(x=>{if(x.type==='in')incD[x.date]=1;else{const o=dc[x.date]=dc[x.date]||{};o[x.cat]=(o[x.cat]||0)+x.amount}});
   const topE=k=>{const o=dc[k];if(!o)return'';const id=Object.keys(o).sort((a,b)=>o[b]-o[a])[0];return(ALL.find(c=>c.id===id)||{}).e||''};
   const maxDay=Object.keys(byDay).find(k=>byDay[k]===max);
-  const isCur=y===today.getFullYear()&&m===today.getMonth();
-  const elapsed=isCur?today.getDate():days;
+  const tp=pOf(today),isCur=y===tp.getFullYear()&&m===tp.getMonth();
+  const elapsed=isCur?Math.round((new Date(today.getFullYear(),today.getMonth(),today.getDate())-ps)/864e5)+1:days;
   $('mtotal').textContent=money(total);
   $('avg').textContent=money(total/elapsed);
   $('inc').textContent='+'+money(incT);$('bal').textContent=incT?money(incT-total):'–';
@@ -240,12 +248,12 @@ function render(){
     bd.innerHTML=row(p>=1?'😱 Vượt ngân sách '+money(-left):p>.8?'😬 Sắp hết, còn '+money(left):p>.5?'🙂 Còn '+money(left)+' nha':'😎 Ví còn dày, còn '+money(left),'Sửa')+`<div class="tr"><i style="width:${Math.min(100,p*100)}%"></i></div>`}
   else bd.innerHTML=row('🎯 Chưa đặt ngân sách tháng','Đặt ngay');
   $('setb').onclick=setBudget;
-  const first=(new Date(y,m,1).getDay()+6)%7;
+  const first=(ps.getDay()+6)%7;
   let h='';
   for(let i=0;i<first;i++)h+='<div class="cell empty"></div>';
-  for(let d=1;d<=days;d++){
-    const k=pre+pad(d),v=byDay[k]||0,r=max?(v/max).toFixed(2):0;
-    h+=`<button class="cell${k===iso(today)?' today':''}${k===sel?' sel':''}${incD[k]?' inc':''}" data-d="${k}" style="--h:${v?Math.max(r,0.15):0}"><span class="d">${d}</span><span class="t">${v?short(v):''}</span></button>`;
+  for(let i=0;i<days;i++){
+    const dd=new Date(ps.getFullYear(),ps.getMonth(),ps.getDate()+i),d=dd.getDate(),k=iso(dd),v=byDay[k]||0,r=max?(v/max).toFixed(2):0;
+    h+=`<button class="cell${k===iso(today)?' today':''}${k===sel?' sel':''}${incD[k]?' inc':''}" data-d="${k}" style="--h:${v?Math.max(r,0.15):0}"><span class="d">${i===0||d===1?d+'/'+(dd.getMonth()+1):d}</span><span class="t">${v?short(v):''}</span></button>`;
   }
   $('grid').innerHTML=h;
   renderDay();
@@ -290,12 +298,12 @@ $('save').onclick=()=>{
   if($('qk').checked&&!editId){quick.push({id:nid(),cat,amount:a,note:rec.note,type});saveQ();renderQuick()}
   if(editId)data=data.map(x=>x.id===editId?rec:x);else{data.push(rec);const rp=$('rep').value;if(rp){const b=new Date(d+'T00:00:00');for(let i=1;i<12;i++){const n=new Date(b);if(rp==='w')n.setDate(b.getDate()+7*i);else{n.setMonth(b.getMonth()+i,1);n.setDate(Math.min(b.getDate(),new Date(n.getFullYear(),n.getMonth()+1,0).getDate()))}data.push({...rec,id:nid(),date:iso(n)})}}}
   save();sel=d;
-  const dd=new Date(d+'T00:00:00');view=new Date(dd.getFullYear(),dd.getMonth(),1);
+  const dd=new Date(d+'T00:00:00');view=pOf(dd);
   $('ov').classList.remove('on');render();toast('Đã lưu '+money(a)+' ✓');
 };
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('ov').classList.contains('on'))$('ov').classList.remove('on');else $('ov3').classList.remove('on')}if(e.key==='Enter'){if($('ov2').classList.contains('on'))$('q-ok').click();else if($('ov').classList.contains('on'))$('save').click()}});
 $('seg').onclick=e=>{const b=e.target.closest('button');if(!b)return;type=b.dataset.t;cat=type==='in'?'luong':'an';drawCats()};
-$('mlabel').onclick=()=>{view=new Date(today.getFullYear(),today.getMonth(),1);sel=iso(today);render()};
+$('mlabel').onclick=()=>ask('Kỳ chi tiêu bắt đầu từ ngày mấy mỗi tháng? (1–28)',sd,v=>{const n=Math.round(Number(String(v).replace(/\D/g,'')));if(!(n>=1&&n<=28)){toast('Chọn ngày từ 1 đến 28 nha');return}sd=n;try{localStorage.setItem('heo-dat-sd',sd)}catch(e){}view=pOf(today);sel=iso(today);render();toast(sd===1?'Kỳ = trọn tháng ✓':'Kỳ: ngày '+sd+' → ngày '+(sd-1)+' tháng sau ✓')},'Lưu');
 function setBudget(){ask('Ngân sách chi tiêu mỗi tháng (đ)',budget||'',v=>setB(v),'Lưu')}function setB(v){budget=Number(String(v).replace(/\D/g,''))||0;try{localStorage.setItem(BK,budget)}catch(e){}render()}
 function bkJson(){return JSON.stringify({v:2,data,budget,caps,custom,quick})}
 $('exp').onclick=async()=>{const j=bkJson(),n='tien-di-dau-'+iso(new Date())+'.json';
@@ -316,8 +324,8 @@ function applyBackup(o){if(!o||!Array.isArray(o.data))throw 0;
   render();renderQuick()}
 function renderTips(o){const {mon,total,elapsed,days,bc,y,m,isCur,incT}=o,t=[],c=id=>ALL.find(x=>x.id===id)||CATS[7],el=$('tips');
   if(!mon.length){el.innerHTML='<div class="empty-msg">Nhập vài khoản chi, mình sẽ soi giúp chỗ nào bớt được 🔍</div>';return}
-  const pm=new Date(y,m-1,1),pp=pm.getFullYear()+'-'+pad(pm.getMonth()+1)+'-',pc={};
-  data.filter(x=>x.type!=='in'&&x.date.startsWith(pp)).forEach(x=>pc[x.cat]=(pc[x.cat]||0)+x.amount);
+  const pp=pRange(new Date(y,m-1,1)),pc={};
+  data.filter(x=>x.type!=='in'&&inP(x,pp)).forEach(x=>pc[x.cat]=(pc[x.cat]||0)+x.amount);
   const ks=Object.keys(bc),top=ks.sort((a,b)=>bc[b]-bc[a])[0];
   ks.filter(k=>caps[k]&&bc[k]>=caps[k]*.8).forEach(k=>t.unshift([bc[k]>caps[k]?'🚨':'⏰',`<b>${c(k).n}</b> ${bc[k]>caps[k]?'đã vượt trần '+money(bc[k]-caps[k]):'đã dùng '+Math.round(bc[k]/caps[k]*100)+'% trần'} (${money(bc[k])}/${money(caps[k])}).`]));
   if(budget&&isCur&&elapsed>=3){const pr=total/elapsed*days,rest=days-elapsed;
@@ -332,7 +340,7 @@ function renderTips(o){const {mon,total,elapsed,days,bc,y,m,isCur,incT}=o,t=[],c
   const big=mon.reduce((a,x)=>x.amount>a.amount?x:a,mon[0]);
   if(mon.length>3&&big.amount/total>.3)t.push(['💎',`Khoản lớn nhất ${money(big.amount)}${big.note?' ('+esc(big.note)+')':''} chiếm ${Math.round(big.amount/total*100)}% tháng. Với khoản lớn, thử chờ 24 giờ trước khi mua.`]);
   el.innerHTML=t.length?t.slice(0,4).map(r=>`<div class="tip"><span>${r[0]}</span><div>${r[1]}</div></div>`).join(''):'<div class="empty-msg">Chi tiêu tháng này khá cân đối, chưa thấy gì đáng lo 👏</div>'}
-function renderTrend(){const arr=[];for(let i=5;i>=0;i--){const d=new Date(view.getFullYear(),view.getMonth()-i,1),p=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-';arr.push({d,v:data.filter(x=>x.type!=='in'&&x.date.startsWith(p)).reduce((s,x)=>s+x.amount,0),cur:i===0})}
+function renderTrend(){const arr=[];for(let i=5;i>=0;i--){const d=new Date(view.getFullYear(),view.getMonth()-i,1),p=pRange(d);arr.push({d,v:data.filter(x=>x.type!=='in'&&inP(x,p)).reduce((s,x)=>s+x.amount,0),cur:i===0})}
   const mx=Math.max(1,...arr.map(a=>a.v));
   $('trend').innerHTML=arr.map((a,i)=>`<button class="${a.cur?'cur':''}" data-i="${i}"><span>${a.v?short(a.v):''}</span><i style="height:${a.v/mx*80}px"></i><span>T${a.d.getMonth()+1}</span></button>`).join('');
   $('trend').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=new Date(arr[b.dataset.i].d);render()}}
@@ -366,9 +374,9 @@ const vn=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d')
 function setRange(r){const t=new Date(today.getFullYear(),today.getMonth(),today.getDate());let f='',e='';
   if(r==='today')f=e=iso(t);
   else if(r==='7'||r==='30'){e=iso(t);f=iso(new Date(t.getFullYear(),t.getMonth(),t.getDate()-(r-1)))}
-  else if(r==='month'){f=iso(new Date(t.getFullYear(),t.getMonth(),1));e=iso(new Date(t.getFullYear(),t.getMonth()+1,0))}
+  else if(r==='month'){[f,e]=pRange(pOf(t))}
   $('s-from').value=f;$('s-to').value=e;renderSearch()}
-function openSearch(){const v=view;$('s-from').value=iso(new Date(v.getFullYear(),v.getMonth(),1));$('s-to').value=iso(new Date(v.getFullYear(),v.getMonth()+1,0));
+function openSearch(){[$('s-from').value,$('s-to').value]=pRange(view);
   $('s-cat').innerHTML='<option value="">Mọi mục</option>'+ALL.map(c=>`<option value="${c.id}">${c.e} ${esc(c.n)}</option>`).join('');
   $('s-type').value='';$('s-kw').value='';$('ov3').classList.add('on');renderSearch()}
 let sRes=[];
